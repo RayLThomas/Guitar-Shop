@@ -1,0 +1,46 @@
+name: Temporary dependency remediation
+on:
+  push:
+    branches: [security/dependency-remediation-20261223]
+    paths: [.github/workflows/temporary-dependency-remediation.yml]
+permissions:
+  contents: write
+jobs:
+  patch:
+    runs-on: ubuntu-latest
+    timeout-minutes: 20
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: '22'
+      - name: Patch dependencies
+        working-directory: .
+        run: |
+          npm audit fix --package-lock-only --ignore-scripts || true
+          # Rebuild Yarn Classic's lockfile from the resolved npm lockfile.
+          temp=$(mktemp -d)
+          cp package.json package-lock.json "$temp/"
+          (cd "$temp"; npm install --package-lock-only --lockfile-version=1 --ignore-scripts; npm exec --yes --package=yarn@1.22.22 -- yarn import)
+          cp "$temp/yarn.lock" yarn.lock
+          rm -rf "$temp"
+      - name: Verify install and functionality
+        working-directory: .
+        run: |
+          npm ci --ignore-scripts
+          CI=false npm run build
+          CI=true npm test -- --watchAll=false --passWithNoTests
+          npm exec --yes --package=yarn@1.22.22 -- yarn install --frozen-lockfile --ignore-scripts
+          CI=false npm run build
+          CI=true npm test -- --watchAll=false --passWithNoTests
+      - name: Report remaining vulnerabilities
+        working-directory: .
+        run: |
+          npm audit --audit-level=low || true
+      - name: Save tested patch on remediation branch
+        run: |
+          git diff --check
+          git config user.name "Dependency remediation"
+          git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
+          git add package.json package-lock.json yarn.lock
+          if ! git diff --cached --quiet; then git commit -m "fix: remediate npm security alerts"; git push origin HEAD:security/dependency-remediation-20261223; fi
