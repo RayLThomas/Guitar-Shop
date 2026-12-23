@@ -1,4 +1,4 @@
-@import '~bootstrap/scss/functions';
+@import 'bootstrap/scss/functions';
 
 $primary: rgb(244, 122, 32); // Accent color
 $secondary: rgb(244, 174, 113); // Secondary Accent color
@@ -10,7 +10,7 @@ $dark: rgb(229, 217, 189); // Secondary Background color
 $body-bg: $light; // Body background color
 $body-color: $success; // Body text color
 
-@import '~bootstrap/scss/variables';
-@import '~bootstrap/scss/mixins';
+@import 'bootstrap/scss/variables';
+@import 'bootstrap/scss/mixins';
 
-@import '~bootstrap/scss/bootstrap';
+@import 'bootstrap/scss/bootstrap';
